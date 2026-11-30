@@ -193,7 +193,7 @@ struct ContentView: View {
                     }
                 }
             }
-            .navigationTitle("Island without push")
+            .navigationTitle("Island awake")
             .alert("关掉待机？", isPresented: $askingToStopStandby) {
                 Button("关掉", role: .destructive) { model.standbyEnabled = false }
                 Button("先不关", role: .cancel) {}

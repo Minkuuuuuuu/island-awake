@@ -1,4 +1,4 @@
-<img src="docs/lockscreen.svg" alt="Island without push：灵动岛、锁屏上的小卡片、像推送一样的通知" width="960">
+<img src="docs/lockscreen.svg" alt="Island awake：灵动岛、锁屏上的小卡片、像推送一样的通知" width="960">
 
 用免费的 Apple ID 自己装的 App，也可以有灵动岛、锁屏上的小卡片，还有像推送一样的通知。这个仓库是把这三样做出来的最小版本：一个示例 App、一个小岛扩展、一个几十行的服务器。拿去就能用，也能换成你自己的小东西。
 

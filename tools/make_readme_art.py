@@ -111,7 +111,7 @@ def lockscreen():
     out += [f'<rect x="{bx}" y="{by}" width="{bw}" height="{bh}" rx="18" fill="#ffffff" opacity="0.86"/>',
             f'<rect x="{bx + 12}" y="{by + 13}" width="40" height="40" rx="10" fill="{GREEN}"/>',
             f'<g shape-rendering="crispEdges">{rects(grid("calm-compact"), 1.2, bx + 14, by + 15)}</g>',
-            text(bx + 62, by + 27, "ISLAND WITHOUT PUSH", 9.5, "#7a847a", CJK, spacing=0.8),
+            text(bx + 62, by + 27, "ISLAND AWAKE", 9.5, "#7a847a", CJK, spacing=0.8),
             text(bx + bw - 14, by + 27, "现在", 10.5, "#7a847a", CJK, "end"),
             text(bx + 62, by + 49, "你好呀，吃饭了吗。", 14, "#1f261d", CJK),
             ]
