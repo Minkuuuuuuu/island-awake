@@ -143,6 +143,17 @@ final class AppModel: ObservableObject {
 
 struct ContentView: View {
     @ObservedObject var model: AppModel
+    /// Turning standby OFF asks first. Everything in this repo rides on standby, so one accidental tap
+    /// here makes the island, the lock-screen card and the notifications all vanish together, which
+    /// looks exactly like a broken install. Turning it on stays one tap.
+    @State private var askingToStopStandby = false
+
+    private var standbySwitch: Binding<Bool> {
+        Binding(get: { model.standbyEnabled },
+                set: { on in
+                    if on { model.standbyEnabled = true } else { askingToStopStandby = true }
+                })
+    }
 
     var body: some View {
         NavigationStack {
@@ -156,7 +167,7 @@ struct ContentView: View {
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 Section("后台") {
-                    Toggle("离开 App 后保持待机", isOn: $model.standbyEnabled)
+                    Toggle("离开 App 后保持待机", isOn: standbySwitch)
                     LabeledContent("待机", value: model.standbyStatus)
                     LabeledContent("轮询", value: model.pollStatus)
                 }
@@ -183,6 +194,12 @@ struct ContentView: View {
                 }
             }
             .navigationTitle("Island without push")
+            .alert("关掉待机？", isPresented: $askingToStopStandby) {
+                Button("关掉", role: .destructive) { model.standbyEnabled = false }
+                Button("先不关", role: .cancel) {}
+            } message: {
+                Text("关掉以后，离开 App 它就会睡着：小岛、锁屏卡片和通知会一起停掉，看起来像坏了一样。")
+            }
         }
     }
 }
