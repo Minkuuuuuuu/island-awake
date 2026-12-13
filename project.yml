@@ -26,6 +26,9 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.example.islanddemo
+        # Shared/Panda.xcassets holds only the pandas and the skies; there is no AppIcon set in it, and
+        # without this line the asset compiler stops asking for one.
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""
         GENERATE_INFOPLIST_FILE: NO
     info:
       path: App/Info.plist
@@ -67,6 +70,9 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.example.islanddemo.island
+        # Shared/Panda.xcassets holds only the pandas and the skies; there is no AppIcon set in it, and
+        # without this line the asset compiler stops asking for one.
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""
         GENERATE_INFOPLIST_FILE: NO
     info:
       path: Island/Info.plist
