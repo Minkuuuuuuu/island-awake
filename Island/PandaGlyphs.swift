@@ -12,7 +12,7 @@ struct PandaGlyph {
 }
 
 enum PandaGlyphs {
-    /// The 11 states that move; the other five stay still (their second frames did not look right).
+    /// The states baked with two frames (BIG and SMALL in tools/anim/bake.py); every other state stays still.
     static let moving: Set<String> = ["upset", "missing", "morning", "cozy", "anniversary", "spring_festival", "christmas", "happy", "night", "rain", "garden"]
 
     static let plain: [String: PandaGlyph] = [

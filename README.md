@@ -2,7 +2,7 @@
 
 用免费的 Apple ID 自己装的 App，也可以有灵动岛、锁屏上的小卡片、桌面和锁屏的小组件，还有像推送一样的通知。上面住着一只会动的小熊猫：它会举手、会打哈欠、会抱着礼物晃一晃，背后的天会跟着季节和时间换，下雪天有雪花飘过去。
 
-这个仓库是把这些做出来的最小版本：一个示例 App、一个小岛和小组件的扩展、一个标准库写的小服务器，还有我们整理好、烤好的十六个状态的熊猫。拿去就能用，也能换成你自己的角色。
+这个仓库是把这些做出来的最小版本：一个示例 App、一个小岛和小组件的扩展、一个标准库写的小服务器，还有我们整理好、烤好的十六个状态的熊猫。熊猫和背景只是示例：拿去就能用，也能全部换成你自己的角色，怎么换写在「换成你自己的角色」一节。
 
 这套做法在真机上跑通过（iPhone 17，用 iLoader 和一个免费的 Apple ID 装的），不需要开发者账号，不需要付 99 美元。示例 App 本身只在 GitHub 上编译过，你装上去遇到什么，欢迎开 issue 告诉我。
 
@@ -167,23 +167,111 @@ curl -X POST localhost:8787/anim -d '{"panda":false}'                           
 
 ## 换成你自己的角色
 
-要准备的图：
+**熊猫和背景只是示例。** 可以原样用，也可以全部换成你自己的图。图都是 `art/` 里的普通 PNG，按状态起名；换掉以后跑两个脚本，App 里就是你的角色了。下面从最省事的换法说起，后面是我们知道的几个坎和绕过去的办法。
 
-- **每个会动的状态两帧**，透明底的 PNG，放在 `art/frames/<状态>_a.png`、`<状态>_b.png`。**两帧要在同一张画布上对齐好**：同样大小，叠在一起时脚的位置一样，第二帧举手举东西就让画布往上长。`art/frames/pairs.json` 里写第一帧角色自身的高度（像素）。
-- **每个状态一张静态图**，`art/pandas/<状态>.png`（浅色底上用）和 `art/pandas-rim/<状态>.png`（描一圈浅色边，岛上和深色天空上用）。字体没注册上、手表上、着色桌面上，显示的都是这张。
-- 想换背景：`art/sky-square/`、`art/sky-wide/`（场景的天空）、`art/grounds/`（四季的方地板）、`art/floor-wide/`（夜里、圣诞、春节的横地板和雪花层）。飘的小东西的切图在 `art/elements/`。
+### 图都放在哪
 
-然后：
+| 文件夹 | 是什么 | 要求 |
+|---|---|---|
+| `art/pandas/<状态>.png` | 每个状态的静态图 | 透明底，**正方形画布**。浅色背景上用 |
+| `art/pandas-rim/<状态>.png` | 同一张图描了一圈浅色边 | 岛上（永远黑底）和深色天空上用，不然深色的角色会融进背景 |
+| `art/frames/<状态>_a.png`、`_b.png` | 会动的状态的两帧 | 只有想让它动才需要，见下面 |
+| `art/sky-square/`、`art/sky-wide/` | 八个场景的天空，方的和横的 | 文件名是场景名 |
+| `art/grounds/` | 四季的方地板 | 透明底，天空那部分留空 |
+| `art/floor-wide/` | 夜里、圣诞、春节的横地板，和一层雪花 | 透明底 |
+| `art/elements/` | 飘的小东西的切图 | 透明底，一个东西一张 |
 
-```bash
-pip install Pillow numpy scipy fonttools        # 烤字体要的
-python3 -I tools/panda_assets.py                # 静态图、天空、地板 → Shared/Panda.xcassets
-python3 -I tools/anim/bake.py                   # 两帧和飘的东西 → Island/Animation/Fonts/ 和 Island/PandaGlyphs.swift
-python3 -I tools/anim/bake.py --check           # 再加上核对图（要 cairosvg），在 build/anim-check/
-python3 -I tools/anim/check_fonts.py            # 名字、个数、体积
-```
+状态名是这十六个：`calm` `happy` `upset` `missing` `worried` `naughty` `night` `morning` `rain` `cozy` `missed_call` `garden` `birthday` `anniversary` `spring_festival` `christmas`。
 
-状态名改了，要同步改 `Shared/Panda.swift` 的 `PandaState`、`tools/anim/bake.py` 和 `check_fonts.py` 里的状态表、服务器里的 `STATES`。哪个状态走大动作、哪个走小动作，在 `bake.py` 开头的 `BIG` 和 `SMALL`。
+### 换法一：只换图，不要它动（最省事）
+
+1. 把你的图按状态名放进 `art/pandas/`。没有那么多张也行：同一张图复制几份改个名字；或者打开 `Shared/Panda.swift`，在 `borrowed` 里加一行，让一个状态借另一个状态的图（示例里 `calm` 就是借 `missing` 的）。
+2. 给每张图做一张描边版，同名放进 `art/pandas-rim/`。不用手画，几行 Pillow 就行：
+
+   ```python
+   from PIL import Image, ImageFilter
+   def rim(src, dst, r=6, colour=(244, 242, 236, 255)):      # r：边有多宽（像素），按你的图的大小调
+       im = Image.open(src).convert("RGBA")
+       pad = Image.new("RGBA", (im.width + 4 * r, im.height + 4 * r), (0, 0, 0, 0)); pad.paste(im, (2 * r, 2 * r))
+       alpha = pad.getchannel("A").point(lambda v: 255 if v > 127 else 0)
+       out = Image.new("RGBA", pad.size, colour); out.putalpha(alpha.filter(ImageFilter.MaxFilter(2 * r + 1)))
+       out.alpha_composite(pad); out.save(dst)
+   ```
+
+3. 打开 `tools/anim/bake.py`，把开头的 `BIG` 和 `SMALL` 都改成空的 `()`。**这一步别漏**：不改的话，会动的那十一个状态播的还是烤在字体里的熊猫，你的角色一动就变回熊猫。
+4. 跑：
+
+   ```bash
+   pip install Pillow numpy scipy fonttools
+   python3 -I tools/panda_assets.py        # 图 → Shared/Panda.xcassets
+   python3 -I tools/anim/bake.py           # 重烤字体：熊猫的没了，飘的小东西还在；大约一两分钟
+   python3 -I tools/anim/check_fonts.py
+   ```
+
+不想重烤也有个偷懒的办法：让服务器回 `"anim": {"panda": false}`（示例服务器是 `curl -X POST localhost:8787/anim -d '{"panda":false}'`），所有状态就都显示静态图。只是熊猫的字体还留在安装包里，白占不到 1 MB。
+
+### 换法二：让它动
+
+哪个状态想动，就给它两帧：
+
+- `art/frames/<状态>_a.png` 是平时的样子，`_b.png` 是动起来的样子。**两张画布一样大，叠在一起时脚的位置一样**；第二帧举手举东西，就让两张的画布一起往上留出空。
+- **动作要大。** 缩到拇指那么大也得一眼看出两帧不一样。只差几个像素的话，眼睛看着就是静的。
+- 这个状态的静态图 `art/pandas/<状态>.png` 要和第一帧是**同一个角色、同样大小（不要缩放）**，只是放在正方形画布上。工具靠它把字体里的角色对到静态图的位置上，大小不一样，动起来就会跳一下。
+- 让生图模型出第二帧的话，把第一帧传上去让它「改图」，不要重新生成：重新生成的角色大小胖瘦都会变。
+- `art/frames/pairs.json` 是我们自己对齐两帧时留下的记录，脚本不读它，不用管。
+
+然后在 `tools/anim/bake.py` 开头：
+
+- `BIG` 里写「歇三秒、动两秒」的状态，`SMALL` 里写「两秒一换」的状态。**只写两帧都齐了的**，缺一张 `_b.png` 脚本会直接报错。
+- `happy` 在示例里是个特例：它没有第二帧，是同一张图整体往上挪 12 像素当第二帧（代码在 `panda_frames` 里）。你的图大小不一样的话改那个数，或者给它两帧、把特例删掉。
+- `COARSE` 是描边粗一倍的状态（示例里那三只的像素颗粒大）。你的图颗粒都一样就把它清空。
+- 想换节奏，找 `cycle, rest = (5, 3) if state in BIG else (4, 2)` 这一行：一圈几秒、其中第一帧占几秒。只能是整秒，而且一圈的秒数要能整除 60。
+
+再跑上面那三条命令，外加一条 `python3 -I tools/anim/bake.py --check`（要 `pip install cairosvg`），它会把烤进字体的样子渲染成图放在 `build/anim-check/`，垫在深色底上。**装到手机之前先看这张图。**
+
+### 换背景和飘的小东西
+
+- 天空是平滑缩小的，什么图都行。地板是像素画，脚本按 4 像素一格缩小；你的地板不是这个颗粒，改 `tools/panda_assets.py` 里的 `GRID`。
+- 飘的小东西：哪一种用哪几张切图，写在 `bake.py` 的 `KIND_ELEMENTS` 里；它们怎么飘、飘在哪，是 `widget_frame`、`lock_frame`、`island_frame`、`hearts_frame` 这几个函数。换图只改文件就行，换飘法要改函数。每一种都有体积上限（`BUDGET`），超了脚本会自己降颜色、降颗粒，实在放不下才报错。
+
+### 我们知道的几个坎
+
+<details>
+<summary><b>只有一张图，或者缺第二帧，脚本就报错。</b></summary>
+<br>
+
+`bake.py` 只认 `BIG` 和 `SMALL` 里写的状态，并且认定它们都有两帧。把没有两帧的状态从这两个表里拿掉就好；全拿掉就是全部不动。`check_fonts.py` 和 `Island/PandaGlyphs.swift` 会跟着烤出来的结果走，不用另外改。
+</details>
+
+<details>
+<summary><b>换了图，可它一动就变回熊猫。</b></summary>
+<br>
+
+静态图换了，字体没重烤。字体里烤的是熊猫，会动的状态播的是字体。照「换法一」第 3、4 步把 `BIG`、`SMALL` 清空重烤，或者照「换法二」烤你自己的两帧。
+</details>
+
+<details>
+<summary><b>烤出来颜色不对，或者想保留的深浅层次被抹平了。</b></summary>
+<br>
+
+`bake.py` 里有一步叫 `flatten_fur`，是照黑白熊猫调的：它把角色身上连成一片的近白压成一种白、近黑压成一种黑（原因见下面「熊猫的白毛上有一圈一圈的纹路」）。带颜色的部分它不碰。我们拿一只自己画的橘色小猫试过，颜色原样保留。如果你的角色身上有想留着的浅灰、深灰层次，把 `FUR_MIN_CELLS` 改成一个很大的数（比如 `10**9`），这一步就等于关掉了。反过来，如果你的角色也是生图模型出的黑白动物，这一步要留着；白和黑具体压成哪个颜色，改 `FUR_WHITE`、`FUR_BLACK`。
+</details>
+
+<details>
+<summary><b>岛上看不清角色的轮廓。</b></summary>
+<br>
+
+岛永远是黑底，深色的角色会融进去，所以岛上和深色天空上用的是描边版。描边版没做、或者边太细，就会这样。用「换法一」第 2 步那几行重做，把 `r` 调大。
+</details>
+
+<details>
+<summary><b>想用自己的状态名，不想要这十六个。</b></summary>
+<br>
+
+要改四处，名字得一致：`Shared/Panda.swift` 的 `PandaState`、`tools/anim/bake.py` 的 `BIG` / `SMALL`、`server/demo_server.py` 的 `STATES` 和 `LINES`、`art/` 里的文件名。服务器发来不认识的名字，App 一律当 `calm`。
+</details>
+
+**老实说一句：** 这套工具在真机上只跑过我们的熊猫。别的角色我们只用一只自己画的小猫在电脑上把上面两种换法各走了一遍（脚本跑通、渲染出来颜色是对的），没有装到手机上看过。真机上位置偏了，用「远程开关」里的 `offsets` 调；颜色发花，对照下面「我们踩过的坑」里那三条。
 
 <br>
 

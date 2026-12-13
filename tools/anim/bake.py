@@ -986,11 +986,14 @@ def write_geometry(geometry: dict) -> None:
         "}",
         "",
         "enum PandaGlyphs {",
-        "    /// The 11 states that move; the other five stay still (their second frames did not look right).",
+        "    /// The states baked with two frames (BIG and SMALL in tools/anim/bake.py); every other state stays still.",
         "    static let moving: Set<String> = [" + ", ".join(f'"{s}"' for s in geometry) + "]",
         "",
     ]
     for look in ("plain", "rim"):
+        if not geometry:                 # nothing moves: an empty dictionary is written [:] in Swift
+            lines += [f"    static let {look}: [String: PandaGlyph] = [:]", ""]
+            continue
         lines.append(f"    static let {look}: [String: PandaGlyph] = [")
         for state, g in geometry.items():
             b, p = g[look]["box"], g[look]["panda"]

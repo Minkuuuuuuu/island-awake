@@ -5,7 +5,7 @@
 
 - every font has an `SVG ` table and its file name is its PostScript name (FrameFonts.ready looks the
   file up by that name);
-- every set is complete: Panda1/PandaRim1 for the 11 moving states, Fx8<Kind> 0–15, FxLock4<Kind> 0–7,
+- every set is complete: Panda1/PandaRim1 for the moving states (read from Island/PandaGlyphs.swift), Fx8<Kind> 0–15, FxLock4<Kind> 0–7,
   FxIsland4 Snow/Rain 0–7, Fx4Hearts 0–7, plus Blink-Regular.otf;
 - the budgets: a panda font ≤ 90 KB, a home-widget set ≤ 500 KB, a lock-card set ≤ 250 KB, an island set
   ≤ 80 KB, the hearts ≤ 80 KB, and the most one Live Activity can carry at once (rimmed panda + plain
@@ -13,12 +13,26 @@
 """
 from __future__ import annotations
 
+import re
 import struct
 import sys
 from pathlib import Path
 
-MOVING = ("upset", "missing", "morning", "cozy", "anniversary", "spring_festival", "christmas",
-          "happy", "night", "rain", "garden")
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def moving_states() -> tuple:
+    """The states that have panda fonts, as tools/anim/bake.py last wrote them into
+    Island/PandaGlyphs.swift: change BIG / SMALL there, bake again, and this follows."""
+    try:
+        text = (ROOT / "Island" / "PandaGlyphs.swift").read_text(encoding="utf-8")
+    except OSError:
+        return ()
+    found = re.search(r"static let moving: Set<String> = \[(.*?)\]", text, re.S)
+    return tuple(re.findall(r'"([^"]+)"', found.group(1))) if found else ()
+
+
+MOVING = moving_states()
 KINDS = ("snow", "petals", "seeds", "leaves", "rain", "stars", "fireworks")
 KIB = 1024
 BUDGET = {"panda": 90 * KIB, "widget": 500 * KIB, "lock": 250 * KIB, "island": 80 * KIB, "hearts": 80 * KIB,
@@ -82,7 +96,7 @@ def main() -> None:
             pandas[name] = size
             if size > BUDGET["panda"]:
                 errors.append(f"{name}: {size} bytes > {BUDGET['panda']}")
-    report.append(f"pandas: {len(pandas)} fonts, largest {max(pandas.values()) / KIB:.1f} KiB")
+    report.append(f"pandas: {len(pandas)} fonts, largest {max(pandas.values(), default=0) / KIB:.1f} KiB")
     lock_sets, island_sets = [], []
     for kind in KINDS:
         widget = total([f"Fx8{title(kind)}{i}-Regular" for i in range(16)], f"widget {kind}")
@@ -105,7 +119,8 @@ def main() -> None:
         errors.append(f"hearts: {hearts} bytes > {BUDGET['hearts']}")
     rims = [v for k, v in pandas.items() if k.startswith("PandaRim1")]
     plains = [v for k, v in pandas.items() if k.startswith("Panda1")]
-    worst = max(rims) + max(plains) + max(lock_sets) + max(island_sets) + hearts + sizes.get("Blink-Regular", 0)
+    worst = (max(rims, default=0) + max(plains, default=0) + max(lock_sets) + max(island_sets) + hearts
+             + sizes.get("Blink-Regular", 0))
     report.append(f"worst one Live Activity: {worst / KIB:.0f} KiB")
     if worst > BUDGET["activity"]:
         errors.append(f"one Live Activity could carry {worst} bytes of fonts > {BUDGET['activity']}")
