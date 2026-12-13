@@ -53,6 +53,12 @@ targets:
     deploymentTarget: "16.2"
     sources:
       - path: Island
+        excludes: ["Animation/Fonts/**", "Animation/NOTICE.md"]
+      # The animation fonts ride in the extension's own bundle. The Live Activity process does not
+      # reliably register UIAppFonts, so FrameFonts.ready registers them itself (Elle's chapter 06).
+      - path: Island/Animation/Fonts
+        buildPhase: resources
+        excludes: ["LICENSE-*"]
       - path: Shared
     dependencies:
       - sdk: WidgetKit.framework
@@ -75,6 +81,14 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
+        # The home and lock-screen widgets cannot read the App's settings (no App Groups with a free
+        # Apple ID), so the address they read is written here. The demo server answers GET /widget.
+        IslandWidgetURL: http://192.168.1.2:8787/widget
+        # Headers the widget sends with it, if your server wants a token: { X-Your-Token: "…" }.
+        IslandWidgetHeaders: {}
+        # The demo server speaks plain http on your LAN; drop this when you only use https.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
 
 schemes:
   IslandDemo:
