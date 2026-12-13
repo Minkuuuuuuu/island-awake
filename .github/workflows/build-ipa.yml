@@ -21,11 +21,10 @@ jobs:
         run: brew install xcodegen
       - name: Generate Xcode project
         run: xcodegen generate
-      - name: Check the pixel art is in sync with Shared/PixelArt.swift
-        run: |
-          cp Shared/PixelArt.swift /tmp/PixelArt.committed.swift
-          python3 tools/make_pixel_art.py
-          diff -q /tmp/PixelArt.committed.swift Shared/PixelArt.swift
+      - name: Demo server rules (fx_for, scenes, anim)
+        run: python3 -m unittest discover -s server/tests
+      - name: Animation fonts (names, SVG tables, sets, sizes)
+        run: python3 -I tools/anim/check_fonts.py
       - name: Standby lifecycle checks
         run: |
           swiftc App/Standby.swift Tests/StandbyTests.swift -o /tmp/standby-checks
@@ -34,6 +33,10 @@ jobs:
         run: |
           swiftc App/PollModels.swift Tests/PollModelsTests.swift -o /tmp/poll-checks
           /tmp/poll-checks
+      - name: Widget feed checks
+        run: |
+          swiftc Island/IslandWidgetFeed.swift Tests/IslandWidgetFeedTests.swift -o /tmp/widget-feed-checks
+          /tmp/widget-feed-checks
       - name: Build unsigned iPhone app
         run: |
           xcodebuild \
@@ -58,6 +61,15 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print :NSExtension:NSExtensionPointIdentifier' "$EXT/Info.plist")" = com.apple.widgetkit-extension
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$EXT/Info.plist")" = "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist")"
           echo "Island extension embedded; NSSupportsLiveActivities and the audio background mode are set"
+      - name: Check the animation fonts reached the extension
+        run: |
+          EXT=build/DerivedData/Build/Products/Release-iphoneos/IslandDemo.app/PlugIns/IslandDemoIsland.appex
+          # FrameFonts.ready looks each font up by its PostScript name = its file name.
+          for f in Island/Animation/Fonts/*.ttf Island/Animation/Fonts/Blink-Regular.otf; do
+            test -s "$EXT/$(basename "$f")"
+          done
+          test ! -e "$EXT/LICENSE-WidgetAnimation"
+          python3 -I tools/anim/check_fonts.py "$EXT"
       - name: Package IPA for local signing
         if: ${{ !inputs.compile_only }}
         run: |
