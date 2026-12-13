@@ -7,6 +7,10 @@ on:
         description: Build and check without packaging an IPA
         type: boolean
         default: false
+      release_tag:
+        description: Upload the IPA to this existing (draft) release; leave empty to keep only the artifact
+        type: string
+        default: ""
   push:
     branches: [main]
 
@@ -14,7 +18,7 @@ jobs:
   build:
     runs-on: macos-15
     permissions:
-      contents: read
+      contents: write   # the IPA can go straight to a release (the account's artifact storage fills up)
     steps:
       - uses: actions/checkout@v4
       - name: Install XcodeGen
@@ -76,8 +80,17 @@ jobs:
           mkdir -p build/Payload
           cp -R build/DerivedData/Build/Products/Release-iphoneos/IslandDemo.app build/Payload/
           (cd build && zip -qyr IslandDemo-unsigned.ipa Payload)
+      - name: Upload IPA to the release
+        if: ${{ !inputs.compile_only && inputs.release_tag != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          shasum -a 256 build/IslandDemo-unsigned.ipa
+          gh release upload "$RELEASE_TAG" build/IslandDemo-unsigned.ipa --clobber --repo "$GITHUB_REPOSITORY"
       - uses: actions/upload-artifact@v4
         if: ${{ !inputs.compile_only }}
+        continue-on-error: true   # artifact storage can fill up; with a release_tag the release is the hand-over
         with:
           name: IslandDemo-unsigned
           path: build/IslandDemo-unsigned.ipa
