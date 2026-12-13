@@ -1,8 +1,9 @@
 import ActivityKit
 import Foundation
 import SwiftUI
+import WidgetKit
 
-/// The one Live Activity: the sprite "at rest" while standby keeps the App alive in the background.
+/// The one Live Activity: the panda "at rest" while standby keeps the App alive in the background.
 ///
 /// The state and the line come from the server on the ordinary poll; this only shows them. Every
 /// update sets staleDate = now + 5 min, so if the App is killed the island still stays (iOS keeps it)
@@ -12,7 +13,7 @@ final class IslandController {
     private static let savedKey = "island.server.v1"
     /// In the foreground the island is refreshed at most this often.
     private static let presenceEvery: TimeInterval = 60
-    /// A presence update is good for this long; after it the extension draws the grey sprite.
+    /// A presence update is good for this long; after it the extension draws the grey panda.
     private static let staleAfter: TimeInterval = 300
     /// Back in the App, the island is left alone for a minute, then ended.
     private static let foregroundGrace: TimeInterval = 60
@@ -23,6 +24,12 @@ final class IslandController {
     private var activity: Activity<IslandAttributes>?
     private var serverState: String
     private var serverLine: String
+    /// The rest of the server's island (see IslandInfo), passed on to the activity as it came.
+    private var serverSeason: String?
+    private var serverScene: String?
+    private var serverFx: String?
+    private var serverHearts: Bool?
+    private var serverAnim: String?
     private var hidden = false
     private var lastPush = Date.distantPast
     private var lastSent: IslandAttributes.ContentState?
@@ -40,8 +47,14 @@ final class IslandController {
         self.inputs = inputs
         self.log = log
         let saved = UserDefaults.standard.stringArray(forKey: Self.savedKey) ?? []
-        serverState = saved.first ?? SpriteState.calm.rawValue
+        serverState = PandaState(name: saved.first).rawValue
         serverLine = saved.count > 1 ? saved[1] : "在呢。"
+        let word: (Int) -> String? = { i in saved.count > i && !saved[i].isEmpty ? saved[i] : nil }
+        serverSeason = word(2)
+        serverScene = word(3)
+        serverFx = word(4)
+        serverHearts = word(5).map { $0 == "1" }
+        serverAnim = word(6)
         // An activity left from before the App was killed: keep one, end any others.
         let existing = Activity<IslandAttributes>.activities
         activity = existing.first
@@ -56,11 +69,28 @@ final class IslandController {
     func serverUpdate(_ info: IslandInfo?) {
         if let info {
             hidden = info.hide == true
-            if let state = info.state, SpriteState(rawValue: state) != nil,
-               let line = info.line, !line.isEmpty {
+            if let name = info.state, !name.isEmpty, let line = info.line, !line.isEmpty {
+                // Unknown names are drawn as calm (PandaState(name:)).
+                let state = PandaState(name: name).rawValue
+                let season = info.season.flatMap { Season(rawValue: $0) }?.rawValue
+                let scene = info.scene.flatMap { IslandScene(rawValue: $0) }?.rawValue
+                // The widgets read the server on their own; a change asks them to read it now.
+                if state != serverState || String(line.prefix(30)) != serverLine || season != serverSeason
+                    || scene != serverScene || info.fx != serverFx || info.hearts != serverHearts
+                    || info.anim != serverAnim {
+                    WidgetCenter.shared.reloadAllTimelines()
+                }
                 serverState = state
                 serverLine = String(line.prefix(30))
-                UserDefaults.standard.set([serverState, serverLine], forKey: Self.savedKey)
+                serverSeason = season
+                serverScene = scene
+                serverFx = info.fx
+                serverHearts = info.hearts
+                serverAnim = info.anim
+                UserDefaults.standard.set([serverState, serverLine, serverSeason ?? "", serverScene ?? "",
+                                           serverFx ?? "", serverHearts.map { $0 ? "1" : "0" } ?? "",
+                                           serverAnim ?? ""],
+                                          forKey: Self.savedKey)
             }
         }
         refresh()
@@ -84,9 +114,9 @@ final class IslandController {
         refresh()
     }
 
-    /// Show this sprite for 10 s, whatever the App is doing (then swipe home to see it).
+    /// Show this panda for 10 s, whatever the App is doing (then swipe home to see it).
     func showPreview(_ state: String) {
-        guard SpriteState(rawValue: state) != nil else { return }
+        guard PandaState(rawValue: state) != nil else { return }
         preview = (state, Date().addingTimeInterval(Self.previewSeconds))
         refresh()
         Task { @MainActor [weak self] in
@@ -100,7 +130,8 @@ final class IslandController {
     private enum Want { case end, keep, show(IslandAttributes.ContentState, immediate: Bool) }
 
     private func presence(_ state: String) -> IslandAttributes.ContentState {
-        IslandAttributes.ContentState(state: state, line: serverLine)
+        IslandAttributes.ContentState(state: state, line: serverLine, season: serverSeason, scene: serverScene,
+                                      fx: serverFx, hearts: serverHearts, anim: serverAnim)
     }
 
     private func decide(standbyEnabled: Bool, standbyPlaying: Bool, now: Date) -> Want {

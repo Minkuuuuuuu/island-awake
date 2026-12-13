@@ -73,7 +73,7 @@ final class AppModel: ObservableObject {
         islandStatus = island.status
     }
 
-    func preview(_ state: SpriteState) {
+    func preview(_ state: PandaState) {
         island.showPreview(state.rawValue)
         islandStatus = island.status
     }
@@ -174,9 +174,11 @@ struct ContentView: View {
                 Section("岛") {
                     LabeledContent("状态", value: model.islandStatus)
                     LabeledContent("这一句", value: model.lastLine)
-                    HStack {
-                        ForEach(SpriteState.allCases, id: \.self) { state in
-                            Button(state.rawValue) { model.preview(state) }.buttonStyle(.bordered)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack {
+                            ForEach(PandaState.allCases, id: \.self) { state in
+                                Button(state.rawValue) { model.preview(state) }.buttonStyle(.bordered)
+                            }
                         }
                     }
                     Text("点一个预览，然后上滑回桌面：岛只在 App 外面显示，10 秒后恢复服务器给的状态。")
