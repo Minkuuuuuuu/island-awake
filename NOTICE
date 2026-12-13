@@ -1,0 +1,17 @@
+Required Notice: Copyright 2026 Minkuuuuuuu.
+
+Third-party notices:
+
+- Island/Animation/Blink.swift, FrameAnimation.swift, FrameAnimation1.swift, FrameFonts.swift,
+  LastCharacter.swift and tools/anim/framefont.py are unchanged copies from Elle's
+  ios-app-where-it-breaks, chapter 06 (https://github.com/Cheiineeey/ios-app-where-it-breaks,
+  commit 87ef0c044213172bf98d4903ed3845dc82904d0b), under the PolyForm Noncommercial License 1.0.0.
+  Its notices, as given:
+    Required Notice: Copyright (c) 2026 Cheiineeey and contributors.
+    Required Notice: Commercial use requires a separate written license from Cheiineeey. Contact https://github.com/Cheiineeey.
+
+- Island/Animation/Fonts/Blink-Regular.otf and tools/anim/CatFont0-Regular.ttf come from Bryce Bostwick's
+  WidgetAnimation (https://github.com/brycebostwick/WidgetAnimation), MIT License; see
+  Island/Animation/Fonts/LICENSE-WidgetAnimation. Blink-Regular.otf is the copy from Elle's chapter 06,
+  where only its name table was changed. The other fonts in Island/Animation/Fonts/ were made with
+  tools/anim/bake.py from the pictures in art/ on that template; the template's parts stay under MIT.

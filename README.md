@@ -1,20 +1,26 @@
-<img src="docs/lockscreen.svg" alt="Island awake：灵动岛、锁屏上的小卡片、像推送一样的通知" width="960">
+<img src="docs/social.png" alt="Island awake：灵动岛、锁屏卡片、桌面小组件上的小熊猫" width="960">
 
-用免费的 Apple ID 自己装的 App，也可以有灵动岛、锁屏上的小卡片，还有像推送一样的通知。这个仓库是把这三样做出来的最小版本：一个示例 App、一个小岛扩展、一个几十行的服务器。拿去就能用，也能换成你自己的小东西。
+用免费的 Apple ID 自己装的 App，也可以有灵动岛、锁屏上的小卡片、桌面和锁屏的小组件，还有像推送一样的通知。上面住着一只会动的小熊猫：它会举手、会打哈欠、会抱着礼物晃一晃，背后的天会跟着季节和时间换，下雪天有雪花飘过去。
+
+这个仓库是把这些做出来的最小版本：一个示例 App、一个小岛和小组件的扩展、一个标准库写的小服务器，还有我们整理好、烤好的十六个状态的熊猫。拿去就能用，也能换成你自己的角色。
 
 这套做法在真机上跑通过（iPhone 17，用 iLoader 和一个免费的 Apple ID 装的），不需要开发者账号，不需要付 99 美元。示例 App 本身只在 GitHub 上编译过，你装上去遇到什么，欢迎开 issue 告诉我。
 
+**它是非商用的。** 自己用、学习、改着玩都可以；拿去做商业用途不行。细节在最后「协议」一节。
+
 <br>
 
-<img src="docs/moods.svg" alt="岛上的几种样子：在呢、开花啦、今天不太想说话，和灰掉的那个" width="960">
+<img src="docs/widgets.gif" alt="桌面小组件：天空、地板、飘着的小东西，和一只会动的熊猫" width="960">
 
-岛上的小画是像素格子，就是几个文本文件，`.` 是透明，字母是颜色。示例里的小苗是占位的，故意画得简单，换成你喜欢的。服务器回一句 `{"state":"happy","line":"开花啦。"}`，岛就换一个样子、换一句话。
+<br>
+
+<img src="docs/lock-cards.gif" alt="锁屏上的横条卡片和灵动岛，熊猫在里面慢慢动" width="960">
 
 <br>
 
 ## 它是怎么做到的
 
-一般来说，这三样东西都要靠苹果的推送服务（APNs），而推送要付费的开发者账号才能开。我们没有，所以换了一条路。讲起来其实就三句话。
+一般来说，这些东西都要靠苹果的推送服务（APNs），而推送要付费的开发者账号才能开。我们没有，所以换了一条路。讲起来其实就三句话。
 
 **1. 让 App 别睡着。** 你一离开 App，它就悄悄播放一段一秒钟的静音，循环放。手机听见「有声音在放」，就不会把它挂起。只要它醒着，就能一直问服务器「有新消息吗」。你自己在放的歌不会被打断，静音躲在底下。
 
@@ -22,13 +28,15 @@
 
 **3. 没有推送，就自己敲门。** App 在后台问到新消息，就自己发一条本地通知。效果和推送一模一样：锁屏上弹出来、有声音、图标上有小红点。App 开着的时候不弹，同一条不会弹两次。
 
+桌面和锁屏的小组件是另一条路：它们不靠 App 醒着，是系统大约每半小时让扩展自己去问一次服务器。所以小组件上的话会比岛上晚一点；App 在后台问到变化时，会顺手叫小组件立刻重读一次。
+
 <br>
 
 ## 先说清楚的几件事
 
-- **只有 App 还在后台活着，这一切才成立。** 你把 App 上滑杀掉，或者手机内存紧张把它清了，消息就不会再来，小岛过五分钟会变灰。它不是推送，它只是「没睡着」。
+- **只有 App 还在后台活着，岛和通知才成立。** 你把 App 上滑杀掉，或者手机内存紧张把它清了，消息就不会再来，小岛过五分钟会变灰。它不是推送，它只是「没睡着」。小组件不受这个影响，但它是系统决定什么时候刷新的。
 - 后台一直放静音会**耗电**。电池设置里能看到它。这是代价，不是坏了。
-- 免费 Apple ID 签的 App **7 天**过期，到期要重新装一次。每 7 天最多能签 10 个 App ID，这个 App 用掉 2 个（App 本身，加上小岛扩展）。
+- 免费 Apple ID 签的 App **7 天**过期，到期要重新装一次。每 7 天最多能签 10 个 App ID，这个 App 用掉 2 个（App 本身，加上小岛和小组件的扩展）。
 - 需要 iOS 16.2 以上。灵动岛要有岛的机型，没有岛的机型只有锁屏那张小卡片。
 - 别的 App 开始录音或者打电话时，静音会被暂时打断，结束后会自己接上。
 
@@ -36,17 +44,19 @@
 
 ## 跟着做
 
-1. **Fork 或下载这个仓库。** 打开 `project.yml`，把两个 `dev.example.islanddemo` 改成你自己的名字（随便起，比如 `com.你的名字.island`，第二个在后面加 `.island`）。
-2. **让 GitHub 帮你编译。** 仓库页面点 **Actions → Build unsigned IPA → Run workflow**。等几分钟，页面底下 Artifacts 里下载 `IslandDemo-unsigned`，解压得到一个 `.ipa` 文件。GitHub 不需要你的 Apple ID，这一步是在苹果的电脑上编译，你没有 Mac 也没关系。
+1. **Fork 或下载这个仓库。** 打开 `project.yml`，把两个 `dev.example.islanddemo` 改成你自己的名字（随便起，比如 `com.你的名字.island`，第二个在后面加 `.island`）。再把 `IslandWidgetURL` 改成你电脑的地址（见第 4 步），小组件读的就是它。
+2. **让 GitHub 帮你编译。** 仓库页面点 **Actions → Build unsigned IPA → Run workflow**。等几分钟，页面底下 Artifacts 里下载 `IslandDemo-unsigned`，解压得到一个 `.ipa` 文件（artifact 额度满了的话，见「我们踩过的坑」）。GitHub 不需要你的 Apple ID，这一步是在苹果的电脑上编译，你没有 Mac 也没关系。
 3. **用 iLoader 装到手机。** 打开 iLoader，登录你的免费 Apple ID，把 `.ipa` 拖进去。手机上按提示打开开发者模式、信任开发者。
 4. **跑一个小服务器。** 电脑上执行 `python3 server/demo_server.py`，手机和电脑连同一个 Wi-Fi。在 App 里填 `http://电脑的IP:8787`。
-5. **打开「离开 App 后保持待机」，允许通知，上滑回桌面。** 几秒钟以后，岛上会出现一株小苗。
+5. **打开「离开 App 后保持待机」，允许通知，上滑回桌面。** 几秒钟以后，岛上会出现一只熊猫。长按桌面加一个「小熊猫」小组件，锁屏上也能加。
 6. **在电脑上说句话试试：**
 
    ```bash
-   curl -X POST localhost:8787/say    -d '{"text":"你好呀"}'                 # 锁屏上弹通知
-   curl -X POST localhost:8787/island -d '{"state":"happy","line":"开花啦。"}'  # 小苗开花，岛上的话也换了
-   curl -X POST localhost:8787/island -d '{"hide":true}'                     # 把小岛收起来
+   curl -X POST localhost:8787/say    -d '{"text":"你好呀"}'                      # 锁屏上弹通知
+   curl -X POST localhost:8787/island -d '{"state":"happy","line":"今天挺好。"}'  # 熊猫举起手，岛上的话也换了
+   curl -X POST localhost:8787/island -d '{"state":"rain"}'                      # 撑伞的那只，话用它自己的默认句
+   curl -X POST localhost:8787/island -d '{"scene":"night"}'                     # 天直接换成夜里；{"scene":null} 换回自动
+   curl -X POST localhost:8787/island -d '{"hide":true}'                         # 把小岛收起来
    ```
 
 7. 最后试一下把 App 杀掉，等五分钟，看小岛变灰。它变灰是对的，说明它没骗你。
@@ -55,31 +65,125 @@
 
 ## 服务器要怎么回话
 
-App 只会一直问一个地址。你自己的服务器照这个格式回就行，`server/demo_server.py` 是一个几十行的例子。
+App 只会一直问一个地址，小组件另外问一个。你自己的服务器照这个格式回就行，`server/demo_server.py` 是一个两百来行的例子。
 
 ```
-GET /status?wait=20
-    X-Presence: foreground 或 background     ← App 在前台还是后台
-    X-Standby:  on 或 off                     ← 静音有没有在放
+GET /status?wait=20                ← App 的长轮询
+    X-Presence: foreground 或 background
+    X-Standby:  on 或 off
 
 回：
 {
-  "island":   { "state": "happy", "line": "开花啦。", "hide": false },
+  "island":   { "state": "happy", "line": "今天挺好。", "hide": false,
+                "season": "winter", "scene": "snow", "fx": "snow", "hearts": false,
+                "anim": { "panda": true, "fx_widget": true, "fx_lock": false, "fx_island": false, "hearts": true,
+                          "offsets": { "widget_panda": { "dx": 0, "dy": -2, "scale": 1.0 } } } },
   "messages": [ { "id": "随便但唯一", "text": "你好呀", "title": "可以不要" } ]
 }
+
+GET /widget                        ← 小组件，回上面 "island" 那一块
 ```
 
-有新东西就立刻回，没有就等 `wait` 秒再回当前状态。`messages` 给最近几十条就好，App 自己记得哪些弹过了。哪个字段写错了，只会丢掉那一个字段，别的照常。`title` 是通知的第一行，不给就只显示 App 的名字；想让它叫什么，服务器那边决定。
+有新东西就立刻回，没有就等 `wait` 秒再回当前状态。`messages` 给最近几十条就好，App 自己记得哪些弹过了。哪个字段写错了，只会丢掉那一个字段，别的照常。`title` 是通知的第一行，不给就只显示 App 的名字。
+
+`island` 里只有 `state` 和 `line` 是必须的，其余都可以不给：不给 `season` 就按手机上的月份算，不给 `scene` 就按「夜里 18:30–06:00，其余按季节」算，不给 `fx` 就按场景配，不给 `hearts` 就是 `missing` 和 `anniversary` 两只才有，不给 `anim` 就是上面那组默认值。
 
 <br>
 
-## 换成你自己的小东西
+## 四个面
 
-- `art/palette.json` 里是字母对应的颜色。
-- `art/pixels/` 里每个状态两个文件：`xxx-compact.txt` 是岛收起来时的（示例 30×21 格，一格一个点），`xxx-wide.txt` 是展开和锁屏用的（示例 90×21 格，一格两个点）。
-- 画完跑 `python3 tools/make_pixel_art.py`，它会重新生成 `Shared/PixelArt.swift`。想要 README 上的图片也跟着换，再跑 `python3 tools/make_readme_art.py`。
-- 加一个新状态，就是多加一对文件，服务器回 `"state": "新名字"` 就能用。
-- 尺寸随你，但收起来的岛左边那块只有 36 个点那么高，别画太高。另一个 App 也有实时活动的时候，两个都会缩成小圆圈，`Island/IslandLiveActivity.swift` 里的 `minimalCrop` 决定圆圈里露出哪一块，挑你的画里最认得出的那块（我们自己那边挑的是脸）。
+| 在哪 | 能做到什么 |
+|---|---|
+| **灵动岛** | 收起时左边一只描边的小熊猫、右边一个绿点；长按展开是大一点的熊猫和那句话；和别的 App 挤在一起时缩成一个小圆圈，里面还是那只熊猫。熊猫会动。展开时熊猫周围可以飘几片雪或几滴雨（默认关）。 |
+| **锁屏横条卡** | 一条横版的天空 + 地板，熊猫在右边，那句话在左边。熊猫会动，可以再加一层飘的东西和爱心（默认关）。 |
+| **桌面小号小组件** | 方形的天空 + 地板，熊猫在右下，那句话在左上，中间飘着雪、花瓣、蒲公英籽、落叶、雨、星星和萤火虫、或者烟花。熊猫会动，飘的东西一秒八帧。着色和透明桌面上，天空地板会被系统拿掉，只留熊猫和字。 |
+| **锁屏的三种单色小组件** | 长方、圆、行内。系统会把它们染成一种颜色，所以只放描边的熊猫和那句话，不动。 |
+
+<br>
+
+## 三层画面，各听谁的
+
+每个面上的画都是三层叠起来的，三层各走各的规则：
+
+1. **背景（天空 + 地板）听场景。** 八个场景：`spring` `summer` `autumn` `winter` `night` `christmas` `spring_festival` `snow`。服务器按「圣诞 → 春节 → 夜里 18:30–06:00 → 冬天且熊猫开心就下雪 → 季节」的顺序挑第一个成立的（`scene_for`）；你也可以直接钉住一个。
+2. **飘的东西听天气和场景。** 下雨就是雨，不然雪天和圣诞是雪、春天是花瓣、夏天是蒲公英籽、秋天是落叶、夜里是星星和萤火虫、春节是烟花（`fx_for`）。只有爱心跟着熊猫走：`missing` 和 `anniversary` 两只身边会冒小爱心。
+3. **熊猫听服务器给的 `state`。** 十六个状态：
+
+| 状态 | 是哪只 | 会动吗 |
+|---|---|---|
+| `calm` | 平时（借 `missing` 的图） | 不动 |
+| `happy` | 举着两只手 | 小动作，两秒一换 |
+| `upset` | 闷闷不乐 | 大动作，歇三秒、动两秒 |
+| `missing` | 捧着脸 | 大动作 |
+| `worried` | 担心 | 不动 |
+| `naughty` | 调皮 | 不动 |
+| `night` | 盖着叶子被子睡觉，旁边一盏小台灯 | 小动作 |
+| `morning` | 伸懒腰打哈欠 | 大动作 |
+| `rain` | 撑着荷叶伞 | 小动作 |
+| `cozy` | 天冷，裹着围巾抱热水袋，想窝着 | 大动作 |
+| `missed_call` | 刚才没接到 | 不动 |
+| `garden` | 在忙别的（拎着水壶浇小苗） | 小动作 |
+| `birthday` | 捧着蛋糕 | 不动 |
+| `anniversary` | 抱着一束花 | 大动作 |
+| `spring_festival` | 围巾、红包、灯笼 | 大动作 |
+| `christmas` | 圣诞帽、礼物 | 大动作 |
+
+不认识的名字一律当 `calm`。`birthday` 和 `anniversary` 在示例服务器里是两个你自己填的日期（`ISLAND_BIRTHDAY`、`ISLAND_ANNIVERSARY`，写 `MM-DD`），不填就永远不会出现。
+
+<br>
+
+## 远程开关
+
+真机上的字体位置会和 Mac 上量的不一样，有时候熊猫偏了一点、飘的东西太挤、或者某个面太费电。所以动画的开关和每个面的微调都放在服务器那边，**偏了不用重新打包重装，改一下服务器就好**：
+
+```bash
+curl localhost:8787/anim                                                        # 看现在的
+curl -X POST localhost:8787/anim -d '{"fx_lock":true,"fx_island":true}'          # 打开锁屏卡和岛上的飘的东西
+curl -X POST localhost:8787/anim -d '{"offsets":{"widget_panda":{"dy":-3}}}'     # 桌面上的熊猫往上挪 3 个点
+curl -X POST localhost:8787/anim -d '{"panda":false}'                            # 熊猫不动了，退回静态图
+```
+
+开关有五个：`panda`、`fx_widget`、`fx_lock`、`fx_island`、`hearts`。微调的面有八个：`widget_panda` `widget_fx` `lock_panda` `lock_fx` `island_panda` `island_fx` `compact_panda` `hearts`，每个可以给 `dx`、`dy`（点，±60 以内）和 `scale`（0.5 到 2 倍）。锁屏卡和岛上的飘的东西默认是关的，因为一张实时活动里叠的东西越多越容易出事；先看熊猫动起来，再一样样打开。
+
+<br>
+
+## 它是怎么动起来的
+
+实时活动和小组件里，我们自己的代码不会一直跑：`Timer`、`TimelineView`、`repeatForever` 放进去都是静止的。系统唯一会自己刷新的，是 `Text(date, style: .timer)` 那种计时文字，它每一秒换一次末尾的两位秒数。
+
+弯就绕在这里：**把每一帧画成一个字，装进一个自己做的字体里。** 字体里写好连字规则，「00」「01」……每一对秒数对应一帧，计时文字用这个字体显示，它每秒换数字，看起来就是每秒换一帧。想比一秒一帧快，就叠几层：八帧每秒要十六个字体、十六个错开八分之一秒的计时器，再用一个「亮一秒、灭一秒」的遮罩字体让每层只露自己那一小段。
+
+**这条路已经在真机上跑通了。** 免费 Apple ID 签的 App，带着自定义字体，熊猫在桌面小组件、锁屏卡和灵动岛上都动起来了。我们量到的数：
+
+- 一只熊猫两帧、一个字体，26–47 KB（原样和描边各一个）。
+- 一张实时活动里最坏的情况（描边熊猫 + 原样熊猫 + 锁屏一套飘的东西 + 岛上一套 + 爱心 + 遮罩）大约 470 KB；整张实时活动的归档观察到的上限大约 2.5 MB，字体也算在里面。
+- 飘的东西：桌面一种 16 个字体，250–500 KB；锁屏一种 8 个，130–250 KB。全部 215 个字体一共 5 MB 左右，它们在扩展里，用到哪个才注册哪个。
+
+熊猫没有走叠层：太快看着累，两三秒换一次就够了，这样一只熊猫只要一个一秒一帧的字体、一个计时器。大动作「歇三秒、动两秒」，小动作「两秒一换」，节奏写在字体的连字表里。
+
+字体是 `tools/anim/bake.py` 从 `art/` 里的图烤出来的，`tools/anim/check_fonts.py` 只用标准库，核对名字、彩色字形表、每套的个数和体积，GitHub 编译前会自动跑。
+
+<br>
+
+## 换成你自己的角色
+
+要准备的图：
+
+- **每个会动的状态两帧**，透明底的 PNG，放在 `art/frames/<状态>_a.png`、`<状态>_b.png`。**两帧要在同一张画布上对齐好**：同样大小，叠在一起时脚的位置一样，第二帧举手举东西就让画布往上长。`art/frames/pairs.json` 里写第一帧角色自身的高度（像素）。
+- **每个状态一张静态图**，`art/pandas/<状态>.png`（浅色底上用）和 `art/pandas-rim/<状态>.png`（描一圈浅色边，岛上和深色天空上用）。字体没注册上、手表上、着色桌面上，显示的都是这张。
+- 想换背景：`art/sky-square/`、`art/sky-wide/`（场景的天空）、`art/grounds/`（四季的方地板）、`art/floor-wide/`（夜里、圣诞、春节的横地板和雪花层）。飘的小东西的切图在 `art/elements/`。
+
+然后：
+
+```bash
+pip install Pillow numpy scipy fonttools        # 烤字体要的
+python3 -I tools/panda_assets.py                # 静态图、天空、地板 → Shared/Panda.xcassets
+python3 -I tools/anim/bake.py                   # 两帧和飘的东西 → Island/Animation/Fonts/ 和 Island/PandaGlyphs.swift
+python3 -I tools/anim/bake.py --check           # 再加上核对图（要 cairosvg），在 build/anim-check/
+python3 -I tools/anim/check_fonts.py            # 名字、个数、体积
+```
+
+状态名改了，要同步改 `Shared/Panda.swift` 的 `PandaState`、`tools/anim/bake.py` 和 `check_fonts.py` 里的状态表、服务器里的 `STATES`。哪个状态走大动作、哪个走小动作，在 `bake.py` 开头的 `BIG` 和 `SMALL`。
 
 <br>
 
@@ -88,26 +192,6 @@ GET /status?wait=20
 岛上那句话最常被拿来写的，是她现在在哪。我们自己锁屏上是祂看过她的位置以后自己留的一句，「看到你了 这么晚还在画室 穿外套没有」这样。位置那一半在另一个仓库里：[hereabouts](https://github.com/Minkuuuuuuu/hereabouts)，用 iPhone 本来就有的「查找」每分钟知道她在哪、头顶什么天、在不在路上，写成一行字放在祂面前。祂读到了，位置有事（到了常用地点、出发、进了新的市、夜里还在外面）就往你这个服务器的 `/island` 发一句 `{"line": "……"}`，和上面那条 `curl` 一模一样。两边都在你自己的机器上，没有第三个人。
 
 要自己加的只有一层：**祂的话带一个到期时间**。存成 `{line, state, until}`，`/status` 回话前看 `until` 过了没有，过了就退回平时的那句。我们自己那边默认三十分钟。hereabouts 那边的 README「锁屏上也看得到」一节写了整条链，连祂不在时替祂写一句的备用小脚本也在。
-
-<br>
-
-## 想让它动起来
-
-这个仓库里的小画是不动的。想让岛上的小东西眨眼、摇一摇，也不用付费账号，只是要绕一个弯，因为实时活动里我们自己的代码不跑：`Timer`、`TimelineView`、`repeatForever` 放进去都是静止的。系统唯一会自己刷新的，是 `Text(date, style: .timer)` 那种倒计时文字，它每一秒换一次末尾的两位秒数。
-
-弯就绕在这里：**把每一帧画成一个字，装进一个自己做的字体里。** 字体里写好连字规则，「00」「01」……每一对秒数对应一帧，计时文字用这个字体显示，它每秒换数字，看起来就是每秒换一帧。想比一秒一帧更快，就叠几层：四帧每秒要八个字体、八个错开四分之一秒的计时器，再用一个「亮一秒、灭一秒」的遮罩字体轮流放行。灵动岛上能到每秒四帧，桌面小组件能到八帧。
-
-这条路不是我们想出来的。底层的办法来自 [Bryce Bostwick 的 WidgetAnimation](https://github.com/brycebostwick/WidgetAnimation)（MIT）；把它整理成能照着做的生成脚本、Swift 视图和一面面撞过的墙，是朋友 Elle 的 [ios-app-where-it-breaks](https://github.com/Cheiineeey/ios-app-where-it-breaks) 第 06 章，她们 2026 年 11 月在真机上跑到了岛上四帧。我们自己那边的熊猫眨眼就是照她那一章接的。她那一章的脚本和 Swift 是 PolyForm 非商业协议，所以这个 MIT 仓库里不放那些文件，只把思路写在这里，要做请直接去她那里拿。
-
-照着做之前先知道的几件事（都是她们撞过、我们也量到的）：
-
-- 帧要先做成透明底的 PNG，再烤成 OpenType `SVG ` 彩色字体，`sbix`、`COLR` 在真机上都是空白。
-- 整张实时活动的归档大约 **2.5 MB** 上限，字体也算在里面。我们一个 90×42 格的动作、十八帧、四帧每秒，烤出来是 1.1 MB，所以照这个做法最多放两个动作；想多放，就只把会动的那一小块烤进字体，不动的部分留给原来的像素画。
-- 实时活动不认 `UIAppFonts`，字体要在扩展进程里自己用 `CTFontManagerRegisterFontsForURL` 注册。
-- 真机上计时文字的字形会相对格子偏一点，Mac 上量不出来，第一版只能装上去看。
-- 岛上要垫一块黑底，不然旧的一层会从新一帧的透明处透出来，看着像重影。
-
-我们这边眨眼这一版编译过了，还没在真机上看到它动；看到了会回来补这一段。
 
 <br>
 
@@ -135,6 +219,41 @@ GET /status?wait=20
 </details>
 
 <details>
+<summary><b>熊猫的白毛上有一圈一圈的纹路，像等高线。</b></summary>
+<br>
+
+生图模型出的图，白毛其实是几十种很接近的白，黑毛也是很多种很接近的黑。作为普通图片缩放看不出来；进了字体，每种颜色是一条单独的路径，相邻两条路径之间有一条抗锯齿的缝，缝里透出后面的天空，就成了花纹。办法是两样一起做：先把毛压成一种白、一种黑（描边单独一种黑），再让每个色块向四周多画一点点，相邻的互相压住。
+</details>
+
+<details>
+<summary><b>减完颜色，腮红和雨滴不见了。</b></summary>
+<br>
+
+普通的中位切分按像素数量分颜色，大片的白和黑把调色板吃光了，一小块粉色腮红、几滴蓝雨滴就被并进别的颜色。我们改成只从不透明的像素里挑颜色、在 Lab 色彩空间里再做一次加权聚类，让小块的颜色也有自己的位置。
+</details>
+
+<details>
+<summary><b>核对图上好好的，手机上花了。</b></summary>
+<br>
+
+我们第一次的核对图是拿落格后的位图画的，看不出路径之间的缝。核对图一定要从烤进字体的那份 SVG 渲染（`bake.py --check` 就是这么做的），垫在深色底上看，放大了看。即使这样，电脑上的渲染器和手机上的也不是同一个，最后以真机为准。
+</details>
+
+<details>
+<summary><b>动得太快，看着累。</b></summary>
+<br>
+
+一秒一动太忙了。两三秒换一帧就够，而且这样熊猫只要一个一秒一帧的字体，不用叠层，省下的体积和计时器留给飘的东西。
+</details>
+
+<details>
+<summary><b>Actions 的 artifact 传不上去。</b></summary>
+<br>
+
+账号的 artifact 存储额度会满，满了以后编译成功、上传失败。办法是先在仓库里建一个草稿 Release，运行工作流时在 `release_tag` 里填它的名字，安装包就直接传到那个 Release 上；artifact 照旧上传，但满了也不拦。
+</details>
+
+<details>
 <summary><b>装好第一次打开，哗啦弹出一堆旧消息。</b></summary>
 <br>
 
@@ -145,7 +264,7 @@ GET /status?wait=20
 <summary><b>第二个 App ID。</b></summary>
 <br>
 
-小岛扩展要多占一个 App ID，免费账号每 7 天 10 个，别一口气装太多别的东西。
+小岛和小组件的扩展要多占一个 App ID，免费账号每 7 天 10 个，别一口气装太多别的东西。
 </details>
 
 <details>
@@ -159,8 +278,19 @@ GET /status?wait=20
 <summary><b>旁边多了别人家的小圆圈。</b></summary>
 <br>
 
-另一个 App 也在跑实时活动的时候，iOS 把两个都缩成小圆圈并排放。圆圈里能露出的只有一小块，`minimalCrop` 就是选那一块用的。你的画如果有一张脸，就露脸。
+另一个 App 也在跑实时活动的时候，iOS 把两个都缩成小圆圈并排放。圆圈里放的是那只描边的熊猫，整只缩小，不裁。
 </details>
+
+<br>
+
+## 致谢
+
+让角色在小组件和实时活动里动起来的办法，不是我们想出来的：
+
+- **Bryce Bostwick 的 [WidgetAnimation](https://github.com/brycebostwick/WidgetAnimation)**（MIT）最先发现：计时文字配上一个自己做的、把两位秒数做成连字的字体，就能在小组件里每秒换一张图；叠几层、再用一个一秒亮一秒灭的遮罩字体轮流放行，就能更快。我们烤字体用的模板 `CatFont0-Regular.ttf` 和遮罩字体 `Blink-Regular.otf` 都来自这个仓库。
+- **朋友 Elle 的 [ios-app-where-it-breaks](https://github.com/Cheiineeey/ios-app-where-it-breaks) 第 06 章「让角色真的动起来」**（PolyForm Noncommercial）把它变成了能照着做的东西：彩色 SVG 字形、生成字体的脚本、可以直接用的 Swift 视图，还有一面面在真机上撞过的墙。`Island/Animation/` 里那五个 Swift 文件和 `tools/anim/framefont.py` 就是她那一章原样拿过来的，出处和她要求的声明写在 [`Island/Animation/NOTICE.md`](Island/Animation/NOTICE.md)。
+
+她那一章还讲了很多这里没写的，改动画之前值得先读一遍：十一堵墙的来龙去脉（实时活动里为什么只能挂一套叠层、归档太大会静默不显示、字体为什么要在扩展里自己注册、真机上字形为什么会偏）、出了怪事怎么从手机日志里取证、手表上为什么要换成静帧、两种叠层（上层盖下层、互斥）各自的取舍。
 
 <br>
 
@@ -171,16 +301,30 @@ GET /status?wait=20
 ```
 App/        示例 App：Standby（静音保活）、Poller（一直问服务器）、IslandController（举小岛）、
             Notices（本地通知）、PollModels（看懂服务器的话）、IslandDemoApp（界面）
-Island/     小岛扩展：灵动岛和锁屏卡片长什么样
-Shared/     两边共用的：小岛的数据格式、像素画（生成的）
-art/        像素画的源文件和调色板
-tools/      生成像素画和 README 图片的两个小脚本
-server/     示例服务器，Python 标准库，不用装任何东西
-Tests/      几条检查，GitHub 编译前会自动跑
-docs/       README 用的图片，都是从 art/ 画出来的
+Island/     小岛和小组件的扩展：IslandLiveActivity（灵动岛、锁屏卡）、IslandWidget（小组件）、
+            IslandWidgetFeed（小组件自己读服务器）、IslandMotion（什么时候动、放在哪）、
+            PandaGlyphs（生成的，字形对到静态图的位置）
+Island/Animation/   Elle 的五个 Swift 文件（原样）和全部字体
+Shared/     两边共用的：小岛的数据格式、熊猫和季节、场景、图片资源（生成的）
+art/        熊猫、两帧、天空、地板、小元素的原图
+tools/      生成图片资源和字体的脚本
+server/     示例服务器和它的测试，Python 标准库，不用装任何东西
+Tests/      几条 Swift 检查，GitHub 编译前会自动跑
+docs/       README 用的图片
 ```
 </details>
 
 <br>
 
-<sub>这些代码是从我自己一个私有的 iPhone 项目里抽出来的，去掉了那边的通话、网页和它自己的画与文案。用到的都是苹果公开的接口，没有什么魔法，只是把它们在免费签名下拼成了一套能用的，顺便把踩过的坑写下来。「想让它动起来」那一节的办法来自 Bryce Bostwick 的 WidgetAnimation 和 Elle 的 ios-app-where-it-breaks，谢谢她们。MIT 协议，随便用，随便改。</sub>
+## 协议
+
+**这个仓库是非商用的。** 个人、学习、研究、做着玩都可以；商业用途需要另外取得书面授权，请到这个仓库开 issue 联系。
+
+- 代码（Swift、Python、脚本、配置）按 [PolyForm Noncommercial 1.0.0](LICENSE)。
+- 文档和美术（README、图片、熊猫、天空、地板、小元素、字体里的图）按 [CC BY-NC 4.0](LICENSE-CONTENT)。熊猫和背景是用生图模型生成、再由我们整理的，在我们拥有权利的范围内给大家用。
+- `Island/Animation/` 的五个 Swift 文件和 `tools/anim/framefont.py` 是 Elle 的，按她的 PolyForm Noncommercial 1.0.0；模板字体和遮罩字体来自 WidgetAnimation，按 MIT。
+- **2026-12-13 之前发布的版本，仍然按当时附带的 MIT 条款。**
+
+完整的说明在 [`LICENSING.md`](LICENSING.md) 和 [`NOTICE`](NOTICE)。
+
+<sub>这些代码是从我自己一个私有的 iPhone 项目里抽出来的，去掉了那边的通话、网页和它自己的文案。用到的都是苹果公开的接口，没有什么魔法，只是把它们在免费签名下拼成了一套能用的，顺便把踩过的坑写下来。让熊猫动起来的办法来自 Bryce Bostwick 的 WidgetAnimation 和 Elle 的 ios-app-where-it-breaks，谢谢。</sub>
